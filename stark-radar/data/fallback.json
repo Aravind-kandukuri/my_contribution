@@ -1,0 +1,100 @@
+{
+  "overall_status": "NOMINAL",
+  "shear_index": 0.234,
+  "surge_universe": "C-137",
+  "surge_level": 0.2,
+  "damping": 0.85,
+  "hottest_pair": "C-137 <-> W-99",
+  "collision_eta_min": 32.0,
+  "nodes": [
+    {
+      "universe": "E-616",
+      "z_score": 0.83,
+      "risk_pct": 18.6,
+      "status": "NOMINAL"
+    },
+    {
+      "universe": "C-137",
+      "z_score": 0.78,
+      "risk_pct": 18.0,
+      "status": "NOMINAL"
+    },
+    {
+      "universe": "W-99",
+      "z_score": 0.84,
+      "risk_pct": 18.8,
+      "status": "NOMINAL"
+    },
+    {
+      "universe": "S-01",
+      "z_score": 0.67,
+      "risk_pct": 16.3,
+      "status": "NOMINAL"
+    }
+  ],
+  "pairs": [
+    {
+      "pair": "C-137 <-> W-99",
+      "distance": 1.53,
+      "risk": 33.9,
+      "eta_min": 32.0
+    },
+    {
+      "pair": "E-616 <-> C-137",
+      "distance": 1.54,
+      "risk": 33.7,
+      "eta_min": 32.1
+    },
+    {
+      "pair": "W-99 <-> S-01",
+      "distance": 1.97,
+      "risk": 30.6,
+      "eta_min": 33.3
+    },
+    {
+      "pair": "E-616 <-> W-99",
+      "distance": 2.64,
+      "risk": 27.8,
+      "eta_min": 34.4
+    },
+    {
+      "pair": "C-137 <-> S-01",
+      "distance": 2.79,
+      "risk": 25.5,
+      "eta_min": 35.2
+    },
+    {
+      "pair": "E-616 <-> S-01",
+      "distance": 3.05,
+      "risk": 24.4,
+      "eta_min": 35.7
+    }
+  ],
+  "history": [
+    100.74,
+    102.54,
+    103.34,
+    103.07,
+    103.59,
+    102.98,
+    103.33,
+    102.71,
+    100.85,
+    101.11,
+    100.18,
+    99.02,
+    98.08,
+    95.91,
+    96.35,
+    94.92,
+    96.04,
+    97.58,
+    98.61,
+    98.76,
+    100.45,
+    101.47,
+    104.4,
+    103.09,
+    104.05
+  ]
+}

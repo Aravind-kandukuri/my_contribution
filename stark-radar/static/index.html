@@ -1,0 +1,137 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Stark Protocol - Phase-Space Radar</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b0f17; color: #e6edf3; margin: 0; padding: 24px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .badge { padding: 6px 14px; border-radius: 999px; font-weight: 700; }
+    .NOMINAL { background: #133827; color: #4ade80; }
+    .WARNING { background: #3b2f10; color: #facc15; }
+    .CRITICAL { background: #45161b; color: #f87171; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 18px; }
+    .card { background: #131a26; border: 1px solid #243044; border-radius: 12px; padding: 16px; }
+    .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+    button { background: #ef4444; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #2563eb; }
+    canvas { width: 100%; height: 180px; background: #0e141f; border-radius: 8px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #243044; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h2 style="margin:0;">STARK PROTOCOL // PHASE-SPACE RADAR</h2>
+      <small id="meta">Loading telemetry...</small>
+    </div>
+    <div id="statusBadge" class="badge NOMINAL">NOMINAL</div>
+  </div>
+
+  <div class="controls">
+    <button onclick="triggerSurge()">Inject Collision Surge</button>
+    <button class="secondary" onclick="resetState()">Reset</button>
+    <label>Phase Damping: <input id="dampSlider" type="range" min="0" max="0.85" step="0.05" value="0" oninput="setDamping(this.value)" /> <span id="dampVal">0.00</span></label>
+  </div>
+
+  <div class="grid" id="nodesGrid"></div>
+
+  <div class="grid" style="grid-template-columns: 1.4fr 1fr;">
+    <div class="card">
+      <strong>Mean Energy Trajectory (Last 25 Windows)</strong>
+      <canvas id="chart" width="600" height="180"></canvas>
+    </div>
+    <div class="card">
+      <strong>Pairwise Convergence Risk</strong>
+      <table>
+        <thead><tr><th>Pair</th><th>Risk %</th><th>ETA (min)</th></tr></thead>
+        <tbody id="pairsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let currentSurge = 0.2;
+    let currentDamp = 0.0;
+
+    async function refresh() {
+      const res = await fetch('/state');
+      render(await res.json());
+    }
+
+    async function postControl(body) {
+      const res = await fetch('/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      render(await res.json());
+    }
+
+    function triggerSurge() {
+      currentSurge = Math.min(1.5, +(currentSurge + 0.5).toFixed(2));
+      postControl({ surge_universe: 'C-137', surge_level: currentSurge });
+    }
+
+    function setDamping(v) {
+      currentDamp = parseFloat(v);
+      document.getElementById('dampVal').textContent = currentDamp.toFixed(2);
+      postControl({ damping: currentDamp });
+    }
+
+    function resetState() {
+      currentSurge = 0.1;
+      currentDamp = 0.0;
+      document.getElementById('dampSlider').value = 0;
+      document.getElementById('dampVal').textContent = '0.00';
+      postControl({ surge_level: currentSurge, damping: 0.0 });
+    }
+
+    function render(data) {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = data.overall_status;
+      badge.className = 'badge ' + data.overall_status;
+
+      document.getElementById('meta').textContent =
+        `CV Shear: ${data.shear_index} | Hottest Pair: ${data.hottest_pair} | Collision ETA: ${data.collision_eta_min} min`;
+
+      document.getElementById('nodesGrid').innerHTML = data.nodes.map(n => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>${n.universe}</strong>
+            <span class="badge ${n.status}">${n.status}</span>
+          </div>
+          <p style="margin:10px 0 0;">Risk: <strong>${n.risk_pct}%</strong> · Z-Score: ${n.z_score}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('pairsBody').innerHTML = data.pairs.slice(0, 4).map(p => `
+        <tr><td>${p.pair}</td><td>${p.risk}%</td><td>${p.eta_min}</td></tr>
+      `).join('');
+
+      drawChart(data.history || []);
+    }
+
+    function drawChart(vals) {
+      const c = document.getElementById('chart');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (vals.length < 2) return;
+      const min = Math.min(...vals), max = Math.max(...vals);
+      const span = (max - min) || 1;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      vals.forEach((v, i) => {
+        const x = (i / (vals.length - 1)) * (c.width - 24) + 12;
+        const y = c.height - 16 - ((v - min) / span) * (c.height - 36);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    refresh();
+  </script>
+</body>
+</html>
